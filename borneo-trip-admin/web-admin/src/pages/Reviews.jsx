@@ -1,0 +1,5 @@
+import React from 'react';
+import { useEffect, useState } from 'react';
+import PageHeader from '../components/PageHeader';
+import { api } from '../services/api';
+export default function Reviews(){ const [items,setItems]=useState([]); const load=()=>api.reviews().then(res=>setItems(res.data)); useEffect(()=>{load()},[]); const update=async(id,status)=>{await api.updateReviewStatus(id,status); load();}; const remove=async(id)=>{if(confirm('Hapus ulasan?')){await api.deleteReview(id); load();}}; return <section className="content"><PageHeader title="Kelola Ulasan" desc="Approve/reject ulasan sebelum tampil di web user."/><div className="panel"><table><thead><tr><th>Nama</th><th>Destinasi</th><th>Rating</th><th>Ulasan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{items.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.destination_title}</td><td>{'★'.repeat(r.rating)}</td><td>{r.review_text}</td><td>{r.status}</td><td className="actions"><button onClick={()=>update(r.id,'approved')}>Approve</button><button onClick={()=>update(r.id,'rejected')}>Reject</button><button onClick={()=>remove(r.id)}>Hapus</button></td></tr>)}</tbody></table></div></section> }

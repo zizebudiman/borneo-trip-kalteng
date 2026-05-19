@@ -1,0 +1,5 @@
+import React from 'react';
+import { useEffect, useState } from 'react';
+import PageHeader from '../components/PageHeader';
+import { api } from '../services/api';
+export default function Bookings(){ const [items,setItems]=useState([]); const load=()=>api.bookings().then(res=>setItems(res.data)); useEffect(()=>{load()},[]); const update=async(id,status)=>{await api.updateBookingStatus(id,status); load();}; return <section className="content"><PageHeader title="Kelola Booking" desc="Ubah status pemesanan pengunjung."/><div className="panel"><table><thead><tr><th>Nama</th><th>Destinasi</th><th>Tanggal</th><th>Orang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{items.map(b=><tr key={b.id}><td>{b.full_name}<small>{b.email}</small></td><td>{b.destination_title}</td><td>{String(b.visit_date).slice(0,10)}</td><td>{b.total_person}</td><td>{b.status}</td><td><select value={b.status} onChange={e=>update(b.id,e.target.value)}><option value="pending">pending</option><option value="confirmed">confirmed</option><option value="cancelled">cancelled</option><option value="completed">completed</option></select></td></tr>)}</tbody></table></div></section> }

@@ -1,0 +1,126 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+// --- KONFIGURASI ---
+const OUTPUT_DIR = './output';
+const PREFIX = 'v1';
+// Hati-hati: Jangan bagikan API Key ini ke publik (GitHub/Sosmed)
+const API_KEY = 'AIzaSyDl511wEgZen3bVuOmAHbeAvqe9VU22tCQ'; 
+const ENDPOINT = 'https://places.googleapis.com/v1/places:searchText';
+
+// Pastikan direktori output ada
+if (!existsSync(OUTPUT_DIR)) {
+    mkdirSync(OUTPUT_DIR, { recursive: true });
+}
+
+const FIELD_MASK = [
+    'places.displayName',
+    'places.formattedAddress',
+].join(',');
+
+const LOCATIONS = [
+    'Palangka Raya', 'Kotawaringin Barat', 'Kotawaringin Timur',
+    'Kapuas', 'Barito Selatan', 'Barito Utara', 'Barito Timur',
+    'Gunung Mas', 'Katingan', 'Pulang Pisau', 'Lamandau',
+    'Sukamara', 'Seruyan', 'Murung Raya',
+];
+
+// --- FUNGSI PEMBANTU ---
+
+async function searchPlaces(textQuery: string): Promise<any[]> {
+    const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': API_KEY,
+            'X-Goog-FieldMask': FIELD_MASK,
+        },
+        body: JSON.stringify({
+            textQuery,
+            languageCode: 'id',
+            pageSize: 20
+        }),
+    });
+
+    if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errorText}`);
+    }
+
+    const data: any = await res.json();
+    return data.places || [];
+}
+
+function mapPlace(place: any, kabupaten_kota: string) {
+    return {
+        nama_destinasi: place.displayName?.text || null,
+        kategori_wisata: "Wisata Kuliner",
+        alamat_lengkap: place.formattedAddress || null,
+        kabupaten_kota: kabupaten_kota,
+    };
+}
+
+function sleep(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// --- LOGIKA UTAMA ---
+
+async function main() {
+    const allResults: any[] = [];
+    const seen = new Set<string>();
+
+    console.log("🚀 Memulai proses scraping data...\n");
+
+    for (const lokasi of LOCATIONS) {
+        const fileName = lokasi.toLowerCase().replace(/\s+/g, '_');
+        const filePath = `${OUTPUT_DIR}/${PREFIX}_${fileName}.json`;
+
+        if (existsSync(filePath)) {
+            try {
+                const dataRaw = readFileSync(filePath, 'utf-8');
+                const existing = JSON.parse(dataRaw);
+                for (const item of existing) {
+                    if (item.alamat_lengkap) seen.add(item.alamat_lengkap);
+                    allResults.push(item);
+                }
+                console.log(`⏩ SKIP (Sudah ada): ${lokasi}`);
+                continue;
+            } catch (e) {
+                console.log(`⚠️ Gagal membaca file lama ${filePath}, mengulang fetch...`);
+            }
+        }
+
+        const lokasiResults: any[] = [];
+        const query = `restoran di ${lokasi}, Kalimantan Tengah, Indonesia`;
+        console.log(`🔍 Mencari: ${query}`);
+
+        try {
+            const places = await searchPlaces(query);
+
+            for (const place of places) {
+                const key = place.formattedAddress;
+                if (key && seen.has(key)) continue;
+                if (key) seen.add(key);
+
+                const mapped = mapPlace(place, lokasi);
+                lokasiResults.push(mapped);
+                allResults.push(mapped);
+            }
+
+            console.log(`   ✅ Berhasil mengambil ${places.length} tempat.`);
+            writeFileSync(filePath, JSON.stringify(lokasiResults, null, 2));
+
+        } catch (err) {
+            if (err instanceof Error) {
+                console.error(`   ❌ ERROR di ${lokasi}: ${err.message}`);
+            }
+        }
+
+        await sleep(500);
+    }
+
+    console.log(`\n✨ SELESAI! Total data dikumpulkan: ${allResults.length}`);
+    console.log(`📁 Cek folder '${OUTPUT_DIR}' untuk melihat hasil JSON.`);
+}
+
+main().catch(err => console.error("FATAL ERROR:", err));

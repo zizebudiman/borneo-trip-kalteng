@@ -1,0 +1,25 @@
+*RUN borneo-trip-main-neo4j-fixed*
+
+*1. Nyalakan neo4j*
+*2. Run backend*
+Buka terminal pertama:
+cd "C:\Users\ASUS\OneDrive\Documents\Skripsi\borneo-trip-main-neo4j-fixed\backend"
+.\venv\Scripts\activate
+.\venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
+
+Cek backend:
+http://localhost:8000/docs
+*3. Run frontend*
+Buka terminal kedua:
+cd "C:\Users\ASUS\OneDrive\Documents\Skripsi\borneo-trip-main-neo4j-fixed\borneo-trip-frontend"
+npm run dev
+
+*4. Buka link yang muncul*
+*5. Run admin*
+backend : 
+cd "C:\Users\ASUS\OneDrive\Documents\Skripsi\borneo-trip-main-neo4j-fixed\borneo-trip-admin\backend"
+npm run dev
+
+frontend : 
+cd "C:\Users\ASUS\OneDrive\Documents\Skripsi\borneo-trip-main-neo4j-fixed\borneo-trip-admin\web-admin"
+npm run dev

@@ -1,0 +1,5 @@
+import React from 'react';
+import { useEffect, useState } from 'react';
+import PageHeader from '../components/PageHeader';
+import { api } from '../services/api';
+export default function Messages(){ const [items,setItems]=useState([]); const load=()=>api.contacts().then(res=>setItems(res.data)); useEffect(()=>{load()},[]); const mark=async(id,status)=>{await api.updateContactStatus(id,status); load();}; const remove=async(id)=>{if(confirm('Hapus pesan?')){await api.deleteContact(id); load();}}; return <section className="content"><PageHeader title="Pesan Pengunjung" desc="Pesan dari form kontak website user."/><div className="panel"><table><thead><tr><th>Nama</th><th>Email</th><th>Subject</th><th>Pesan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{items.map(m=><tr key={m.id}><td>{m.name}</td><td>{m.email}</td><td>{m.subject}</td><td>{m.message}</td><td>{m.status}</td><td className="actions"><button onClick={()=>mark(m.id,'read')}>Read</button><button onClick={()=>mark(m.id,'replied')}>Replied</button><button onClick={()=>remove(m.id)}>Hapus</button></td></tr>)}</tbody></table></div></section> }
